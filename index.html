@@ -265,3 +265,39 @@ m.querySelectorAll('.kz').forEach((b,n)=>{if(kz.o[n]==k)b.classList.add('ok');el
 document.getElementById('hasil').innerHTML=`<p role="status"><b>${ok?'✅ Benar':'❌ Salah'}<\/b><\/p><div class="box">${kz.j?h(x[2]):'<b>'+h(x[0]+' '+x[1])+'<\/b> = '+h(x[2])}<\/div><button class="full pri" onclick="kz.n++;soalK()">Selanjutnya<\/button>`}
 new MutationObserver(score).observe(m,{childList:true});home();
 </script>
+<script>
+(()=>{
+const css=document.createElement('style');css.textContent='.opsi,.opsi *{-webkit-user-select:text;user-select:text}';document.head.appendChild(css);
+let tr=null,last='',timer,no=0,down=false;
+const pick=()=>{const s=getSelection();if(!s.rangeCount||s.isCollapsed)return'';
+ const a=s.anchorNode.parentElement;if(!a||a.closest('#kartu,input,textarea,select'))return'';
+ const d=document.createElement('div');d.appendChild(s.getRangeAt(0).cloneContents());d.querySelectorAll('sub,.psg i').forEach(e=>e.remove());
+ d.querySelectorAll('p,div,button,li,br').forEach(e=>e.after(' '));
+ const t=d.textContent.replace(/\s+/g,' ').trim();return /\S\s+\S/.test(t)&&/[a-z]/i.test(t)?t:''};
+const gloss=t=>[...new Set(t.match(/[A-Za-z’'-]+/g)||[])].slice(0,40).map(w=>{const k=kunciK(w),ids=KW[k]||KW[k.split('-')[0]]||[],x=ids.length&&(KS2[ids[0]]||[])[0];return x?`<li><b>${h(w)}</b>: ${h(x[1])}</li>`:''}).join('');
+async function show(t){const n=++no;window.SEL=t;
+ kartu('Terjemahan blok',`<p><i>${h(t)}</i></p><div id="hasilT">Menerjemahkan…</div><div class="tk"><button onclick="dengar(SEL,.9)">🔊 Dengar</button><button onclick="dengar(SEL,.5)">🐢 Pelan</button><button onclick="tutup()">Tutup</button></div>`);
+ const put=x=>{const e=document.getElementById('hasilT');if(e&&n===no)e.innerHTML=x};
+ try{
+  if(!('Translator' in self))throw 0;
+  if(!tr){tr=Translator.create({sourceLanguage:'en',targetLanguage:'id',monitor(m){m.addEventListener('downloadprogress',e=>{const el=document.getElementById('hasilT');if(el&&e.loaded<1)el.textContent='Mengunduh paket bahasa (sekali saja)… '+Math.round(e.loaded*100)+'%'})}})}
+  put('<p><b>'+h(await (await tr).translate(t))+'</b></p>');
+ }catch(e){tr=null;
+  put('Menerjemahkan lewat internet…');
+  try{
+   const bagian=t.match(/[\s\S]{1,450}(?=\s|$)/g)||[t.slice(0,450)],hasil=[];
+   for(const q of bagian){const d=await (await fetch('https://api.mymemory.translated.net/get?langpair=en|id&q='+encodeURIComponent(q.trim()))).json();if(+d.responseStatus!==200)throw 0;hasil.push(d.responseData.translatedText)}
+   const el=document.createElement('textarea');el.innerHTML=hasil.join(' ');
+   put(`<p><b>${h(el.value)}</b></p><p><small>Terjemahan otomatis online (MyMemory), bisa kurang tepat.</small></p>`);
+  }catch(x){
+   put(`<p>Terjemahan gagal. Periksa internet, atau <a target="_blank" rel="noopener" href="https://translate.google.com/?sl=en&tl=id&op=translate&text=${encodeURIComponent(t)}">buka di Google Translate</a>.</p><p>Arti per kata:</p><ul>${gloss(t)}</ul>`)}
+ }
+}
+const later=ms=>{clearTimeout(timer);timer=setTimeout(()=>{if(down)return;const t=pick();if(t&&t!==last){last=t;show(t)}if(!t&&getSelection().isCollapsed)last=''},ms)};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#kartu')){down=true;last=''}},true);
+document.addEventListener('pointerup',()=>{down=false;later(100)},true);
+document.addEventListener('pointercancel',()=>{down=false;later(800)},true);
+document.addEventListener('selectionchange',()=>later(800));
+document.addEventListener('click',e=>{if(e.target.closest('#kartu')||!pick())return;if(getSelection().containsNode(e.target,true)){e.stopImmediatePropagation();e.preventDefault()}},true);
+})();
+</script>
